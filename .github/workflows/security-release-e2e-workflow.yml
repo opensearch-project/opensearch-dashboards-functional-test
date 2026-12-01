@@ -13,6 +13,8 @@ jobs:
       with:
         filters: |
           tests:
+            - 'package.json'
+            - 'package-lock.json'
             - 'cypress/**/security/**'
             - 'cypress/**/security-dashboards-plugin/**'
             - '.github/workflows/security-release-e2e-workflow.yml'
