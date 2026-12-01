@@ -28,3 +28,15 @@ jobs:
         --opensearch_security.multitenancy.enable_aggregation_view=false
         --opensearch_security.readonly_mode.roles='["kibana_read_only","base_dashboards_user_read_only"]'
       test-command: env CYPRESS_NO_COMMAND_LOG=1 yarn cypress:run-with-security --browser chromium --spec 'cypress/integration/plugins/security/*,cypress/integration/plugins/security-dashboards-plugin/*'
+
+  tests-without-tenancy:
+    needs: changes
+    if: ${{ needs.changes.outputs.tests == 'true' }}
+    uses: ./.github/workflows/release-e2e-workflow-template.yml
+    with:
+      test-name: Security without multi-tenancy
+      multi-opensearch-enabled: false
+      osd-serve-args: >-
+        --opensearch_security.multitenancy.enabled=false
+        --opensearch_security.readonly_mode.roles='["kibana_read_only","base_dashboards_user_read_only"]'
+      test-command: env CYPRESS_NO_COMMAND_LOG=1 CYPRESS_MULTITENANCY_ENABLED=false yarn cypress:run-with-security --browser chromium --spec 'cypress/integration/plugins/security-dashboards-plugin/base_roles_without_tenancy.js'
