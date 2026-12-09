@@ -51,14 +51,30 @@ export const supressResizeObserverIssue = () => {
   });
 };
 
+// Clicks an element only once the resolved element is attached to the DOM.
+// should() re-runs the preceding cy.get() on failure, so a detached element is
+// re-queried instead of timing out on click().
+const clickWhenAttached = (selector) => {
+  cy.get(selector, { timeout: TIMEOUT_DELAY })
+    .should(($el) => {
+      expect(Cypress.dom.isAttached($el)).to.be.true;
+    })
+    .click();
+};
+
 export const setTimeFilter = (setEndTime = false, refresh = true) => {
   const startTime = 'Mar 24, 2021 @ 00:00:00.000';
   const endTime = 'Mar 26, 2021 @ 00:00:00.000';
+  // The page re-renders the date picker after the initial data load. Cypress 9
+  // does not re-query a detached element on click(), so wait for the re-render
+  // to settle and only click elements that are still attached to the DOM.
   cy.get('button.euiButtonEmpty[aria-label="Date quick select"]', {
     timeout: TIMEOUT_DELAY,
-  }).click();
-  cy.get('.euiQuickSelect__applyButton').click();
-  cy.get('[data-test-subj="superDatePickerShowDatesButton"]').click();
+  }).should('be.visible');
+  cy.wait(delayTime);
+  clickWhenAttached('button.euiButtonEmpty[aria-label="Date quick select"]');
+  clickWhenAttached('.euiQuickSelect__applyButton');
+  clickWhenAttached('[data-test-subj="superDatePickerShowDatesButton"]');
   cy.get('.euiTab__content').contains('Absolute').click();
   cy.get('input[data-test-subj="superDatePickerAbsoluteDateInput"]', {
     timeout: TIMEOUT_DELAY,
