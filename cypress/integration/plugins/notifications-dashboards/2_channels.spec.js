@@ -10,6 +10,7 @@ import {
   NOTIFICATIONS_DELAY,
   NOTIFICATIONS_PLUGIN_NAME,
 } from '../../../utils/constants';
+import { API } from '../../../utils/plugins/notifications-dashboards/constants';
 
 import testSlackChannel from '../../../fixtures/plugins/notifications-dashboards/test_slack_channel.json';
 import testChimeChannel from '../../../fixtures/plugins/notifications-dashboards/test_chime_channel.json';
@@ -267,8 +268,22 @@ describe('Test channels table', () => {
 
 describe('Test channel details', () => {
   beforeEach(() => {
-    cy.visit(`${BASE_PATH}/app/${NOTIFICATIONS_PLUGIN_NAME}#channels`);
-    cy.contains('Test webhook channel').click({ force: true });
+    // Open the details page by id instead of clicking the row link on the
+    // channels list. A click that lands while the list page is still loading
+    // can be lost, which leaves the test on the list page.
+    cy.request(
+      'GET',
+      `${Cypress.env('openSearchUrl')}${API.CONFIGS_BASE}`
+    ).then((response) => {
+      const channel = response.body.config_list.find(
+        (item) => item.config.name === 'Test webhook channel'
+      );
+      expect(channel, 'Test webhook channel config').to.exist;
+      cy.visit(
+        `${BASE_PATH}/app/${NOTIFICATIONS_PLUGIN_NAME}#/channel-details/${channel.config_id}`
+      );
+    });
+    cy.get('[data-test-subj="channel-details-mute-button"]').should('exist');
   });
 
   it('displays channel details', () => {
