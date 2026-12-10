@@ -132,12 +132,13 @@ describe('Test edit senders', () => {
   });
 
   it('edits ses sender region', () => {
-    cy.get('.euiCheckbox__input[aria-label="Select this row"]')
-      .last()
-      .click({ force: true }); // ses sender
-    cy.get('[data-test-subj="ses-senders-table-edit-button"]').click({
-      force: true,
-    });
+    // Scope to the SES sender row so the SMTP table rendering first cannot steal the selection
+    cy.contains('tr', 'test-ses-sender')
+      .find('.euiCheckbox__input[aria-label="Select this row"]')
+      .click({ force: true });
+    cy.get('[data-test-subj="ses-senders-table-edit-button"]')
+      .should('be.enabled')
+      .click();
     cy.get('[data-test-subj="create-ses-sender-form-aws-region-input"]').type(
       '{selectall}{backspace}us-west-2'
     );
@@ -182,11 +183,13 @@ describe('Test delete senders', () => {
 
   it('deletes ses senders', () => {
     cy.wait(NOTIFICATIONS_DELAY);
-    cy.get('.euiCheckbox__input[aria-label="Select this row"]').last().click(); // ses sender
+    cy.contains('tr', 'test-ses-sender')
+      .find('.euiCheckbox__input[aria-label="Select this row"]')
+      .click({ force: true });
     cy.wait(NOTIFICATIONS_DELAY);
-    cy.get('[data-test-subj="ses-senders-table-delete-button"]').click({
-      force: true,
-    });
+    cy.get('[data-test-subj="ses-senders-table-delete-button"]')
+      .should('be.enabled')
+      .click();
     cy.wait(NOTIFICATIONS_DELAY);
     cy.get('input[placeholder="delete"]').should('be.visible').type('delete');
     cy.wait(NOTIFICATIONS_DELAY);
