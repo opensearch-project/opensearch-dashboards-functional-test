@@ -398,7 +398,16 @@ describe('Alerts', () => {
 
     // Filter the table to show only "Acknowledged" alerts
     cy.wait(2000);
-    cy.get('[data-text="Status"]').should('be.visible').click({ force: true });
+    // The Status filter button toggles its popover. The popover opened above may
+    // or may not still be open after the table re-renders, so only click to open it
+    // when it is closed; clicking an open popover would close it.
+    cy.get('body').then(($body) => {
+      if ($body.find('[class="euiFilterSelect__items"]').length === 0) {
+        cy.get('[data-text="Status"]')
+          .should('be.visible')
+          .click({ force: true });
+      }
+    });
     cy.get('[class="euiFilterSelect__items"]')
       .should('be.visible')
       .within(() => {
