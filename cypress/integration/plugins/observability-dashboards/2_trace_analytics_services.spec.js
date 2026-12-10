@@ -37,8 +37,22 @@ describe('Testing services table', () => {
     cy.get('.euiBasicTable-loading, .ouiBasicTable-loading').should(
       'not.exist'
     );
-    cy.get('button[data-test-subj^="service-flyout-action-btn"]')
-      .first()
+    // Cypress 9 does not re-query a detached subject on click(). Rows can
+    // remount more than once after loading, so first wait until the first
+    // button's id is stable across a short pause, then click it only while it
+    // is attached; should() retries the whole query if the row remounts.
+    const buttonSelector =
+      'button[data-test-subj^="service-flyout-action-btn"]:first';
+    cy.get(buttonSelector, { timeout: 60000 })
+      .invoke('attr', 'data-test-subj')
+      .then((id) => {
+        cy.wait(delayTime);
+        cy.get(buttonSelector).should('have.attr', 'data-test-subj', id);
+      });
+    cy.get(buttonSelector)
+      .should(($el) => {
+        expect(Cypress.dom.isAttached($el)).to.be.true;
+      })
       .click();
     cy.wait(delayTime);
     cy.get('span').contains('Overview').should('exist');
