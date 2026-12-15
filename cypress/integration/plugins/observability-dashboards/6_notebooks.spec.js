@@ -69,32 +69,40 @@ const deleteNotebook = () => {
 };
 
 const deleteAllNotebooks = () => {
-  cy.intercept(
-    'DELETE',
-    `${BASE_PATH}/api/observability/notebooks/note/savedNotebook/*`
-  ).as('deleteNotebook');
-
   cy.wait(delayTime * 3);
   moveToNotebookHome();
   cy.wait(delayTime * 3);
 
   cy.get('[data-test-subj="globalLoadingIndicator"]').should('not.exist');
 
-  cy.get('input[data-test-subj="checkboxSelectAll"]').should('exist');
-  cy.get('input[data-test-subj="checkboxSelectAll"]').click();
-  cy.get('button[data-test-subj="deleteSelectedNotebooks"]')
-    .contains(/Delete \d+ notebooks?/)
-    .should('exist');
-  cy.get('button[data-test-subj="deleteSelectedNotebooks"]').click();
-  cy.get('input[data-test-subj="delete-notebook-modal-input"]').type('delete');
-  cy.get('button[data-test-subj="delete-notebook-modal-delete-button"]').should(
-    'not.be.disabled'
-  );
-  cy.get(
-    'button[data-test-subj="delete-notebook-modal-delete-button"]'
-  ).click();
+  cy.get('body').then(($body) => {
+    if ($body.find('[data-test-subj="notebookEmptyTableText"]').length > 0) {
+      return;
+    }
 
-  cy.wait('@deleteNotebook').its('response.statusCode').should('eq', 200);
+    cy.intercept(
+      'DELETE',
+      `${BASE_PATH}/api/observability/notebooks/note/savedNotebook/*`
+    ).as('deleteNotebook');
+
+    cy.get('input[data-test-subj="checkboxSelectAll"]').should('exist');
+    cy.get('input[data-test-subj="checkboxSelectAll"]').click();
+    cy.get('button[data-test-subj="deleteSelectedNotebooks"]')
+      .contains(/Delete \d+ notebooks?/)
+      .should('exist');
+    cy.get('button[data-test-subj="deleteSelectedNotebooks"]').click();
+    cy.get('input[data-test-subj="delete-notebook-modal-input"]').type(
+      'delete'
+    );
+    cy.get(
+      'button[data-test-subj="delete-notebook-modal-delete-button"]'
+    ).should('not.be.disabled');
+    cy.get(
+      'button[data-test-subj="delete-notebook-modal-delete-button"]'
+    ).click();
+
+    cy.wait('@deleteNotebook').its('response.statusCode').should('eq', 200);
+  });
 };
 
 describe('Testing notebook actions', () => {
