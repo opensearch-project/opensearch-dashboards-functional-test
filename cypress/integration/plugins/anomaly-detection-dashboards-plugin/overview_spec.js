@@ -18,13 +18,15 @@ context('Overview page', () => {
     cy.getElementByTestId('flyoutInfoButton').should('have.length', 3);
   }
 
-  // Takes an index as an argument, to click on the n'th found flyout button
-  function openAndCloseFlyout(flyoutButtonIndex) {
+  function openAndCloseFlyout(sampleTitle) {
     cy.getElementByTestId('detectorDetailsHeader').should('not.exist');
     cy.getElementByTestId('indexDetailsHeader').should('not.exist');
 
-    cy.getElementByTestId('flyoutInfoButton').eq(flyoutButtonIndex).click();
+    cy.contains('.euiCard', sampleTitle)
+      .find('[data-test-subj="flyoutInfoButton"]')
+      .click();
 
+    cy.get('#flyoutTitle').should('have.text', sampleTitle);
     cy.getElementByTestId('detectorDetailsHeader').should('exist');
     cy.getElementByTestId('indexDetailsHeader').should('exist');
 
@@ -33,8 +35,6 @@ context('Overview page', () => {
     cy.getElementByTestId('detectorDetailsHeader').should('not.exist');
     cy.getElementByTestId('indexDetailsHeader').should('not.exist');
   }
-
-  before(() => {});
 
   // it('Empty dashboard redirects to overview page', () => {
   //   cy.visit(AD_URL.DASHBOARD);
@@ -56,30 +56,29 @@ context('Overview page', () => {
   //   })
   // });
 
-  it('Side nav AD button redirects to overview page', () => {
+  beforeEach(() => {
+    // Cypress 9 retains the previous page. Enter from the detector list so
+    // the Info buttons always belong to the overview opened by this test.
     cy.visit(AD_URL.DETECTOR_LIST);
-
+    cy.getElementByTestId('detectorListHeader').should('be.visible');
     cy.get('.euiSideNav').contains('Anomaly detection').click();
+  });
+
+  it('Side nav AD button redirects to overview page', () => {
     validatePageElements();
   });
 
   context('Flyouts open and close', () => {
     it('HTTP responses sample detector', () => {
-      cy.visit(AD_URL.OVERVIEW);
-      validatePageElements();
-      openAndCloseFlyout(0);
+      openAndCloseFlyout('Monitor HTTP responses');
     });
 
     it('eCommerce sample detector', () => {
-      cy.visit(AD_URL.OVERVIEW);
-      validatePageElements();
-      openAndCloseFlyout(1);
+      openAndCloseFlyout('Monitor eCommerce orders');
     });
 
     it('Host health sample detector', () => {
-      cy.visit(AD_URL.OVERVIEW);
-      validatePageElements();
-      openAndCloseFlyout(2);
+      openAndCloseFlyout('Monitor host health');
     });
   });
 });
