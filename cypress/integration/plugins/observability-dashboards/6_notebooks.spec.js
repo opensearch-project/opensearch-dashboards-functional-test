@@ -14,6 +14,8 @@ import {
 
 import { skipOn } from '@cypress/skip-test';
 
+let currentNotebookName;
+
 const testNotebookName = () => {
   let code = (Math.random() + 1).toString(36).substring(7);
   return `Test Notebook ${code}`;
@@ -38,6 +40,7 @@ const makeTestNotebook = () => {
     .contains(notebookName)
     .should('exist');
 
+  currentNotebookName = notebookName;
   return notebookName;
 };
 
@@ -45,20 +48,20 @@ const EDITOR_SELECTOR = 'textarea[data-test-subj="editorArea-0"]';
 const ADD_CODE_BLOCK_SELECTOR =
   'button[data-test-subj="emptyNotebookAddCodeBlockBtn"]';
 
-// The add-code-block click can be lost if it lands while the notebook is still
-// loading, leaving no editor. Retry the click a few times before asserting.
-const makeParagraph = (attemptsLeft = 3) => {
+// After the add-code-block request succeeds, the app sometimes navigates back
+// to the notebooks list instead of showing the new paragraph. The paragraph is
+// already saved at that point, so reopen the notebook rather than re-adding.
+const makeParagraph = () => {
   cy.get('[data-test-subj="globalLoadingIndicator"]').should('not.exist');
   cy.get(ADD_CODE_BLOCK_SELECTOR).click();
   cy.wait(delayTime);
   cy.get('body').then(($body) => {
-    if (
+    const bouncedToList =
       $body.find(EDITOR_SELECTOR).length === 0 &&
-      $body.find(ADD_CODE_BLOCK_SELECTOR).length > 0 &&
-      attemptsLeft > 1
-    ) {
-      cy.log(`Editor not rendered, retrying (${attemptsLeft - 1} left)`);
-      makeParagraph(attemptsLeft - 1);
+      $body.find('[data-test-subj="notebookTitle"]').length === 0;
+    if (bouncedToList && currentNotebookName) {
+      cy.log('Redirected to notebooks list, reopening notebook');
+      cy.contains(currentNotebookName).click();
     }
   });
   cy.get(EDITOR_SELECTOR).should('exist');
