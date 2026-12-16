@@ -68,6 +68,12 @@ const deleteNotebook = () => {
   ).click();
 };
 
+// Loads the notebooks list and waits for the loading indicator to clear.
+const loadNotebooksTable = () => {
+  moveToNotebookHome();
+  cy.get('[data-test-subj="globalLoadingIndicator"]').should('not.exist');
+};
+
 const deleteAllNotebooks = () => {
   cy.intercept(
     'DELETE',
@@ -75,14 +81,16 @@ const deleteAllNotebooks = () => {
   ).as('deleteNotebook');
 
   cy.wait(delayTime * 3);
-  moveToNotebookHome();
-  cy.wait(delayTime * 3);
+  loadNotebooksTable();
 
-  cy.get('[data-test-subj="globalLoadingIndicator"]').should('not.exist');
-
-  cy.get('input[data-test-subj="checkboxSelectAll"]').should('exist');
-  cy.get('input[data-test-subj="checkboxSelectAll"]').click();
-  cy.get('button[data-test-subj="deleteSelectedNotebooks"]')
+  cy.get('input[data-test-subj="checkboxSelectAll"]', {
+    timeout: delayTime * 20,
+  })
+    .should('exist')
+    .click();
+  cy.get('button[data-test-subj="deleteSelectedNotebooks"]', {
+    timeout: delayTime * 20,
+  })
     .contains(/Delete \d+ notebooks?/)
     .should('exist');
   cy.get('button[data-test-subj="deleteSelectedNotebooks"]').click();
@@ -94,7 +102,9 @@ const deleteAllNotebooks = () => {
     'button[data-test-subj="delete-notebook-modal-delete-button"]'
   ).click();
 
-  cy.wait('@deleteNotebook').its('response.statusCode').should('eq', 200);
+  cy.wait('@deleteNotebook', { timeout: delayTime * 20 })
+    .its('response.statusCode')
+    .should('eq', 200);
 };
 
 describe('Testing notebook actions', () => {
