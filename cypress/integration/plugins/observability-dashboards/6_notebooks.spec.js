@@ -48,6 +48,8 @@ const makeTestNotebook = () => {
 };
 
 const EDITOR_SELECTOR = 'textarea[data-test-subj="editorArea-0"]';
+const CODE_BLOCK_SELECTOR = '[data-test-subj="paraInputCodeBlock-0"]';
+const TOGGLE_INPUT_SELECTOR = '[data-test-subj="paragraphToggleInputBtn"]';
 const ADD_CODE_BLOCK_SELECTOR =
   'button[data-test-subj="emptyNotebookAddCodeBlockBtn"]';
 
@@ -66,9 +68,16 @@ const ensureEditor = (attemptsLeft) => {
       cy.log('No paragraph yet, adding code block again');
       cy.get(ADD_CODE_BLOCK_SELECTOR).click();
     } else if (notebookOpen) {
-      // A reopened notebook shows the saved paragraph collapsed; expand it
-      cy.log('Paragraph is collapsed, expanding it');
-      cy.contains(/\[1\]\s*Code block/).click();
+      // A reopened notebook shows the saved paragraph collapsed and unselected.
+      // The editor only renders for the selected paragraph, so expand the input
+      // first, then click the code block to select it.
+      if ($body.find(CODE_BLOCK_SELECTOR).length > 0) {
+        cy.log('Paragraph is expanded, selecting it');
+        cy.get(CODE_BLOCK_SELECTOR).click();
+      } else {
+        cy.log('Paragraph is collapsed, expanding it');
+        cy.get(TOGGLE_INPUT_SELECTOR).click();
+      }
     } else {
       cy.log('Redirected to notebooks list, reopening notebook');
       cy.visit(
@@ -85,7 +94,7 @@ const makeParagraph = () => {
   cy.get('[data-test-subj="globalLoadingIndicator"]').should('not.exist');
   cy.get(ADD_CODE_BLOCK_SELECTOR).click();
   cy.wait(delayTime);
-  ensureEditor(4);
+  ensureEditor(5);
   cy.get(EDITOR_SELECTOR).should('exist');
 };
 
