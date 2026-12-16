@@ -41,9 +41,27 @@ const makeTestNotebook = () => {
   return notebookName;
 };
 
-const makeParagraph = () => {
-  cy.get('button[data-test-subj="emptyNotebookAddCodeBlockBtn"]').click();
-  cy.get('textarea[data-test-subj="editorArea-0"]').should('exist');
+const EDITOR_SELECTOR = 'textarea[data-test-subj="editorArea-0"]';
+const ADD_CODE_BLOCK_SELECTOR =
+  'button[data-test-subj="emptyNotebookAddCodeBlockBtn"]';
+
+// The add-code-block click can be lost if it lands while the notebook is still
+// loading, leaving no editor. Retry the click a few times before asserting.
+const makeParagraph = (attemptsLeft = 3) => {
+  cy.get('[data-test-subj="globalLoadingIndicator"]').should('not.exist');
+  cy.get(ADD_CODE_BLOCK_SELECTOR).click();
+  cy.wait(delayTime);
+  cy.get('body').then(($body) => {
+    if (
+      $body.find(EDITOR_SELECTOR).length === 0 &&
+      $body.find(ADD_CODE_BLOCK_SELECTOR).length > 0 &&
+      attemptsLeft > 1
+    ) {
+      cy.log(`Editor not rendered, retrying (${attemptsLeft - 1} left)`);
+      makeParagraph(attemptsLeft - 1);
+    }
+  });
+  cy.get(EDITOR_SELECTOR).should('exist');
 };
 
 const makePopulatedParagraph = () => {
