@@ -73,7 +73,7 @@ const ensureEditor = (attemptsLeft) => {
       // first, then click the code block to select it.
       if ($body.find(CODE_BLOCK_SELECTOR).length > 0) {
         cy.log('Paragraph is expanded, selecting it');
-        cy.get(CODE_BLOCK_SELECTOR).click();
+        cy.get(CODE_BLOCK_SELECTOR).click({ force: true });
       } else {
         cy.log('Paragraph is collapsed, expanding it');
         cy.get(TOGGLE_INPUT_SELECTOR).click();
