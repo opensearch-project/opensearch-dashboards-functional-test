@@ -14,7 +14,6 @@ import {
 
 import { skipOn } from '@cypress/skip-test';
 
-let currentNotebookName;
 let currentNotebookHash;
 
 const testNotebookName = () => {
@@ -41,7 +40,6 @@ const makeTestNotebook = () => {
     .contains(notebookName)
     .should('exist');
 
-  currentNotebookName = notebookName;
   // e.g. "#/<notebook-id>", used to reopen the notebook if the app bounces home
   cy.location('hash').then((hash) => {
     currentNotebookHash = hash;
