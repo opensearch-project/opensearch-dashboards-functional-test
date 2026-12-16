@@ -71,6 +71,8 @@ const deleteNotebook = () => {
 // Loads the notebooks list and waits for the loading indicator to clear.
 const loadNotebooksTable = () => {
   moveToNotebookHome();
+  // Let the table finish rendering; clicking select-all too early loses the selection
+  cy.wait(delayTime * 3);
   cy.get('[data-test-subj="globalLoadingIndicator"]').should('not.exist');
 };
 
