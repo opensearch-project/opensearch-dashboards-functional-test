@@ -54,7 +54,7 @@ const ADD_CODE_BLOCK_SELECTOR =
 // After the add-code-block request succeeds, the app sometimes navigates back
 // to the notebooks list instead of showing the new paragraph. Retry: re-add the
 // paragraph if the notebook is open without one, or reopen the notebook by its
-// URL if the app bounced to the list.
+// URL if the app bounced to the list (then expand the collapsed paragraph).
 const ensureEditor = (attemptsLeft) => {
   cy.get('body').then(($body) => {
     if ($body.find(EDITOR_SELECTOR).length > 0 || attemptsLeft <= 0) {
@@ -65,7 +65,11 @@ const ensureEditor = (attemptsLeft) => {
     if (notebookOpen && $body.find(ADD_CODE_BLOCK_SELECTOR).length > 0) {
       cy.log('No paragraph yet, adding code block again');
       cy.get(ADD_CODE_BLOCK_SELECTOR).click();
-    } else if (!notebookOpen) {
+    } else if (notebookOpen) {
+      // A reopened notebook shows the saved paragraph collapsed; expand it
+      cy.log('Paragraph is collapsed, expanding it');
+      cy.contains(/\[1\]\s*Code block/).click();
+    } else {
       cy.log('Redirected to notebooks list, reopening notebook');
       cy.visit(
         `${BASE_PATH}/app/observability-notebooks${currentNotebookHash}`
@@ -81,7 +85,7 @@ const makeParagraph = () => {
   cy.get('[data-test-subj="globalLoadingIndicator"]').should('not.exist');
   cy.get(ADD_CODE_BLOCK_SELECTOR).click();
   cy.wait(delayTime);
-  ensureEditor(3);
+  ensureEditor(4);
   cy.get(EDITOR_SELECTOR).should('exist');
 };
 
