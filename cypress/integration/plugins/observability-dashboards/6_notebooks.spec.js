@@ -4,6 +4,7 @@
  */
 
 /// <reference types="cypress" />
+// baseline run: comment-only change to trigger the observability workflow
 
 import {
   SAMPLE_URL,
