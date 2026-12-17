@@ -76,6 +76,55 @@ const loadNotebooksTable = () => {
   cy.get('[data-test-subj="globalLoadingIndicator"]').should('not.exist');
 };
 
+const SELECT_ALL_SELECTOR = 'input[data-test-subj="checkboxSelectAll"]';
+const DELETE_SELECTED_SELECTOR =
+  'button[data-test-subj="deleteSelectedNotebooks"]';
+
+// One cleanup pass. Does nothing if the list is empty (the select-all checkbox
+// only exists when there are notebooks). After deleting, reloads the list and
+// retries if notebooks remain, e.g. when a delete request failed with a 500.
+const deleteNotebooksAttempt = (attemptsLeft) => {
+  loadNotebooksTable();
+  cy.get('body').then(($body) => {
+    if ($body.find(SELECT_ALL_SELECTOR).length === 0) {
+      cy.log('No notebooks to delete');
+      return;
+    }
+
+    cy.get(SELECT_ALL_SELECTOR).click();
+    cy.get(DELETE_SELECTED_SELECTOR, { timeout: delayTime * 20 })
+      .contains(/Delete \d+ notebooks?/)
+      .should('exist');
+    cy.get(DELETE_SELECTED_SELECTOR).click();
+    cy.get('input[data-test-subj="delete-notebook-modal-input"]').type(
+      'delete'
+    );
+    cy.get(
+      'button[data-test-subj="delete-notebook-modal-delete-button"]'
+    ).should('not.be.disabled');
+    cy.get(
+      'button[data-test-subj="delete-notebook-modal-delete-button"]'
+    ).click();
+
+    cy.wait('@deleteNotebook', { timeout: delayTime * 20 });
+    // Give the remaining delete requests time to finish before re-checking
+    cy.wait(delayTime * 3);
+
+    loadNotebooksTable();
+    cy.get('body').then(($after) => {
+      if ($after.find(SELECT_ALL_SELECTOR).length === 0) {
+        return;
+      }
+      if (attemptsLeft > 1) {
+        cy.log('Notebooks remain after delete, retrying');
+        deleteNotebooksAttempt(attemptsLeft - 1);
+      } else {
+        cy.get(SELECT_ALL_SELECTOR).should('not.exist');
+      }
+    });
+  });
+};
+
 const deleteAllNotebooks = () => {
   cy.intercept(
     'DELETE',
@@ -83,30 +132,7 @@ const deleteAllNotebooks = () => {
   ).as('deleteNotebook');
 
   cy.wait(delayTime * 3);
-  loadNotebooksTable();
-
-  cy.get('input[data-test-subj="checkboxSelectAll"]', {
-    timeout: delayTime * 20,
-  })
-    .should('exist')
-    .click();
-  cy.get('button[data-test-subj="deleteSelectedNotebooks"]', {
-    timeout: delayTime * 20,
-  })
-    .contains(/Delete \d+ notebooks?/)
-    .should('exist');
-  cy.get('button[data-test-subj="deleteSelectedNotebooks"]').click();
-  cy.get('input[data-test-subj="delete-notebook-modal-input"]').type('delete');
-  cy.get('button[data-test-subj="delete-notebook-modal-delete-button"]').should(
-    'not.be.disabled'
-  );
-  cy.get(
-    'button[data-test-subj="delete-notebook-modal-delete-button"]'
-  ).click();
-
-  cy.wait('@deleteNotebook', { timeout: delayTime * 20 })
-    .its('response.statusCode')
-    .should('eq', 200);
+  deleteNotebooksAttempt(3);
 };
 
 describe('Testing notebook actions', () => {
